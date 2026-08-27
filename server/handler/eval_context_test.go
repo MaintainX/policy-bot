@@ -85,6 +85,17 @@ func TestExtensionPolicyErrorSources(t *testing.T) {
 	}
 }
 
+func TestParseConfigPostsBareContextForDefaultBranchPolicy(t *testing.T) {
+	ec := makeEvalContext(true)
+	ec.Options.PolicyFromDefaultBranch = true
+
+	evaluator, err := ec.ParseConfig(context.Background(), common.TriggerAll)
+	require.Error(t, err)
+	assert.Nil(t, evaluator)
+	require.NotNil(t, ec.Status)
+	assert.Equal(t, "policy-bot", ec.Status.GetContext())
+}
+
 func makeEvalContext(seenPolicy bool) *EvalContext {
 	return &EvalContext{
 		Options: &PullEvaluationOptions{
