@@ -6,7 +6,12 @@ stacked pull requests in MaintainX/maintainx ([BF-8653](https://linear.app/maint
 
 - `maintainx/v1.41.2`: upstream `v1.41.2` plus the two #1363 commits, cherry-picked, and a
   test-only import fix (`go-github/v89`, the version v1.41.2 vendors).
-- Tags `v1.41.2-mx.N` publish `policy-bot/policy-bot:1.41.2-mx.N` to the tooling ECR
+- `maintainx/v1.42.x`: upstream `develop` at `7e5f5f8a` (`v1.42.1` plus unreleased commits)
+  plus the two #1363 commits and MaintainX release plumbing.
+- `maintainx/v1.43.x`: upstream `v1.43.0` plus the `policy_from_default_branch` commit from
+  #1363. Upstream [#1456](https://github.com/palantir/policy-bot/pull/1456) already covers the
+  base-branch retarget re-evaluation that was the second #1363 commit.
+- Tags `v*-mx.N` publish `policy-bot/policy-bot:<version>` to the tooling ECR
   (`154574718005.dkr.ecr.ca-central-1.amazonaws.com`) through
   `.github/workflows/maintainx-release.yml`, built with upstream's own toolchain (`godelw`).
   The ECR repo and push role live in atmos-infra (`stacks/catalog/apps-tooling/policy-bot.yaml`);
