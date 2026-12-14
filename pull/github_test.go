@@ -17,6 +17,7 @@ package pull
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"sort"
@@ -715,6 +716,60 @@ func TestLatestStatuses(t *testing.T) {
 	assert.Equal(t, statuses["commit-status-b"], "pending", "incorrect conclusion for 'commit-status-a' status")
 	assert.Equal(t, statuses["check-run-a"], "success", "incorrect conclusion for 'check-run-a' status")
 	assert.Equal(t, statuses["check-run-b"], "failure", "incorrect conclusion for 'check-run-b' status")
+}
+
+func TestNewGitHubContextPullNumberBounds(t *testing.T) {
+	ctx := context.Background()
+	rp := &ResponsePlayer{}
+	baseURL := "http://github.localhost/"
+	client, err := github.NewClient(
+		github.WithHTTPClient(&http.Client{Transport: rp}),
+		github.WithURLs(&baseURL, nil),
+	)
+	require.NoError(t, err, "failed to create github client")
+	v4client := githubv4.NewClient(&http.Client{Transport: rp})
+	mbrCtx := NewGitHubMembershipContext(ctx, client)
+
+	t.Run("maxInt32Valid", func(t *testing.T) {
+		pr := defaultTestPR()
+		pr.Number = new(math.MaxInt32)
+
+		prctx, err := NewGitHubContext(ctx, mbrCtx, nil, client, v4client, Locator{
+			Owner:  "testorg",
+			Repo:   "testrepo",
+			Number: math.MaxInt32,
+			Value:  pr,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, math.MaxInt32, prctx.Number())
+	})
+
+	for _, tc := range []struct {
+		name     string
+		number   int
+		complete bool
+	}{
+		{name: "negativeComplete", number: -1, complete: true},
+		{name: "negativeIncomplete", number: -1, complete: false},
+		{name: "overflowInt32Complete", number: math.MaxInt32 + 1, complete: true},
+		{name: "overflowInt32Incomplete", number: math.MaxInt32 + 1, complete: false},
+		{name: "wraparoundUint32Incomplete", number: 1<<32 + 1, complete: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var pr *github.PullRequest
+			if tc.complete {
+				pr = defaultTestPR()
+			}
+			_, err := NewGitHubContext(ctx, mbrCtx, nil, client, v4client, Locator{
+				Owner:  "testorg",
+				Repo:   "testrepo",
+				Number: tc.number,
+				Value:  pr,
+			})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "invalid pull request number")
+		})
+	}
 }
 
 func makeContext(t *testing.T, rp *ResponsePlayer, pr *github.PullRequest, gc GlobalCache) Context {

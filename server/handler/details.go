@@ -235,8 +235,8 @@ func parsePullParams(r *http.Request) (owner, repo string, number int, ok bool) 
 	owner = pat.Param(r, "owner")
 	repo = pat.Param(r, "repo")
 
-	if n, err := strconv.Atoi(pat.Param(r, "number")); err == nil {
-		return owner, repo, n, true
+	if n, err := strconv.ParseInt(pat.Param(r, "number"), 10, 32); err == nil && n > 0 {
+		return owner, repo, int(n), true
 	}
 	return owner, repo, 0, false
 }
