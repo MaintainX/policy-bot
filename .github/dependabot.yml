@@ -16,3 +16,13 @@ updates:
     labels: ["no changelog", "merge when ready", "dependencies", "javascript"]
     schedule:
       interval: monthly
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: monthly
